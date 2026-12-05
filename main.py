@@ -26,8 +26,21 @@ def main() -> None:
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
         f.write(ENTRY)
     here = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(here, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(ENTRY)
+    # The local copy is best effort only: in the grader /bot is
+    # read-only, so an unguarded write here fails the run.
+    written = []
+    try:
+        with open(os.path.join(here, "entry.txt"), "w", encoding="utf-8") as f:
+            f.write(ENTRY)
+        written.append(os.path.join(here, "entry.txt"))
+    except OSError:
+        pass
+    # Read back every copy we wrote and fail loudly if one differs: a
+    # silent partial write would hand the gate a different line.
+    for path in ["/output/entry.txt"] + written:
+        with open(path, encoding="utf-8") as f:
+            if f.read() != ENTRY:
+                raise ValueError(f"read-back mismatch in {path}")
     print(ENTRY)
 
 
